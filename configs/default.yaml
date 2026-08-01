@@ -1,0 +1,27 @@
+seed: 42
+data:
+  path: data/raw/financial_phrasebank.csv
+  text_column: text
+  label_column: label
+  test_size: 0.20
+models:
+  dictionary:
+    negation_window: 3
+  rnn:
+    vocabulary_size: 10000
+    sequence_length: 80
+    embedding_dim: 32
+    units: 32
+    dropout: 0.2
+    epochs: 8
+    batch_size: 32
+  finbert:
+    model_name: ProsusAI/finbert
+    batch_size: 16
+  claude:
+    model: claude-haiku-4-5-20251001
+    batch_size: 20
+car:
+  estimation_window: [-120, -21]
+  event_window: [-5, 5]
+  min_estimation_observations: 60

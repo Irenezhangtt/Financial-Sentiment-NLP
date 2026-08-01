@@ -1,0 +1,4 @@
+event_id,ticker,event_date,sentiment
+ACME-2024-01,ACME,2024-01-08,1.0
+ACME-2024-02,ACME,2024-02-12,-1.0
+

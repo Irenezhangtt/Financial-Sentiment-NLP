@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fin-nlp-benchmark"
+version = "0.1.0"
+description = "Reproducible financial sentiment benchmarking and CAR analysis"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = [
+  "numpy>=1.23,<3",
+  "pandas>=1.5,<3",
+  "scikit-learn>=1.2,<2",
+  "matplotlib>=3.6,<4",
+  "seaborn>=0.12,<1",
+  "pyyaml>=6,<7",
+  "joblib>=1.2,<2",
+]
+
+[project.optional-dependencies]
+rnn = ["tensorflow>=2.12,<3"]
+finbert = ["torch>=2,<3", "transformers>=4.35,<5"]
+claude = ["anthropic>=0.49,<1"]
+data = ["datasets>=2.14,<4", "yfinance>=0.2.30,<1"]
+dev = ["pytest>=7,<9", "ruff>=0.4,<1"]
+all = [
+  "tensorflow>=2.12,<3",
+  "torch>=2,<3",
+  "transformers>=4.35,<5",
+  "anthropic>=0.49,<1",
+  "datasets>=2.14,<4",
+  "yfinance>=0.2.30,<1",
+  "pytest>=7,<9",
+]
+
+[project.scripts]
+fin-nlp = "fin_nlp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
