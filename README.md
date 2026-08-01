@@ -1,6 +1,6 @@
 # Financial NLP Benchmarking for Contextual Sentiment Classification
 
-A reproducible project for benchmarking financial-news sentiment classifiers and testing their economic validity. It compares:
+This repository is an enhanced version of a financial NLP class project originally developed two years ago. The current iteration keeps the original research question while improving the implementation, model comparison, experiment controls, documentation, and financial-validity workflow. It compares:
 
 - An offline financial dictionary baseline
 - A TensorFlow Simple RNN trained from scratch
@@ -21,6 +21,29 @@ Financial PhraseBank (`sentences_50agree`), stratified 80/20 split, seed 42, 968
 | Financial dictionary | 0.6632 | 0.4817 |
 
 See [the project report](docs/financial_nlp_benchmark_project_report.docx) and [formal experiment record](artifacts/formal/EXPERIMENT.md).
+
+## Project context and current improvements
+
+The original class project explored contextual sentiment classification with a Simple RNN and compared several NLP approaches. This version extends that work into a cleaner project-level benchmark:
+
+- A shared interface evaluates the dictionary model, Simple RNN, FinBERT, and Claude on the same test set.
+- RNN tuning uses an inner validation split while the outer test set remains untouched.
+- Every run can save row-level predictions, metrics, confusion matrices, and model-comparison tables.
+- Claude replaces the earlier ChatGPT-style API experiment and returns structured labels through Anthropic tool use.
+- The repository now includes configuration files, a command-line interface, unit tests, formal results, and an implemented CAR analysis module.
+
+## Worked sentiment examples
+
+Financial sentiment is not determined by whether a sentence sounds generally pleasant or unpleasant. The label describes the likely implication for the company:
+
+| Example sentence | Expected label | Reasoning |
+|---|---|---|
+| “Net income exceeded analyst expectations and management raised guidance.” | Positive | Both earnings surprise and forward guidance imply improved firm prospects. |
+| “Operating profit fell sharply because of weak demand.” | Negative | Lower profit and weak demand indicate deteriorating operating performance. |
+| “The transaction is expected to close in the third quarter.” | Neutral | The sentence states timing but gives no clear favorable or unfavorable outcome. |
+| “Production costs declined by 12%.” | Positive | Although *declined* can sound negative, lower costs can improve margins. Context changes the polarity. |
+
+The last example explains why a dictionary lookup is only a baseline: a contextual model must learn what changed, which entity is affected, and whether the change is economically beneficial.
 
 ## 1. Environment
 
@@ -79,6 +102,17 @@ Default parameters are in `configs/default.yaml`. Outputs include row-level pred
 
 The RNN architecture is `TextVectorization -> Embedding -> SimpleRNN -> Dropout -> Dense(3)`. Vocabulary adaptation uses training text only. The train/test split is stratified with a fixed random seed.
 
+### How the four classifiers work
+
+- **Financial dictionary:** counts positive and negative finance terms, with a short negation window. A positive total score maps to positive sentiment, a negative score maps to negative sentiment, and zero maps to neutral. It is transparent but cannot reliably resolve syntax or context.
+- **Simple RNN:** converts tokens into learned embedding vectors and updates a hidden state as it reads the sentence. Conceptually, `h_t = tanh(W_x x_t + W_h h_(t-1) + b)`. The final representation is passed through a three-class softmax. This teaches sequence modeling from scratch, but the small dataset limits generalization.
+- **FinBERT:** uses Transformer self-attention to relate every token to the rest of the sentence. Because it was pretrained and fine-tuned on financial language, it recognizes domain-specific relationships such as lower costs being favorable and lower revenue being unfavorable.
+- **Claude:** receives the sentence and classification instructions without task-specific training. A forced tool schema restricts the response to exactly one of the three labels for each input, making zero-shot output easier to validate.
+
+### How to read the evaluation metrics
+
+Accuracy is the percentage of all test sentences classified correctly. Macro-F1 calculates an F1 score for each class and averages the three values equally, so weak performance on the smaller positive or negative classes cannot be hidden by the majority neutral class. A confusion matrix shows the true class by row and the predicted class by column, revealing which labels a model systematically confuses.
+
 Run the leakage-safe RNN grid search:
 
 ```bash
@@ -102,6 +136,8 @@ stock_return = alpha + beta * market_return + error
 abnormal_return = stock_return - expected_return
 CAR[a,b] = sum(abnormal_return_t), t in [a,b]
 ```
+
+For example, if the market model predicts a stock return of 0.8% but the observed return is 1.5%, the abnormal return is 0.7%. If abnormal returns over a three-day window are 0.7%, -0.2%, and 0.4%, then the three-day CAR is 0.9%. CAR therefore measures return performance beyond what the market model would normally expect.
 
 Run the analysis:
 
@@ -127,11 +163,11 @@ src/fin_nlp/models.py       Unified interface for four models
 src/fin_nlp/evaluation.py   Metrics and confusion matrices
 src/fin_nlp/car.py          Firm-day aggregation and CAR
 src/fin_nlp/cli.py          Command-line interface
-scripts/                    Reproducible experiment utilities
+scripts/                    Experiment and model-tuning utilities
 tests/                      Unit tests
 ```
 
-## Reproducibility notes
+## Experiment controls and implementation notes
 
 - The formal dataset contains 4,846 raw examples and 4,840 examples after exact deduplication.
 - Dataset SHA-256: `979019ddb1882c0a5e6b7da4cf06603fd3dbcf413142f8dfb38c16966b462c2d`.
