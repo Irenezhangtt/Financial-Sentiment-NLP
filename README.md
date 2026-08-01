@@ -245,6 +245,3 @@ Current limitations include the small sentence-level dataset, majority-neutral c
 
 The most valuable next extension is a real news panel containing ticker, UTC timestamp, source, and article text. That dataset would support entity linking, trading-day alignment, sentiment–CAR regressions, firm-clustered standard errors, and robustness checks across event windows.
 
-## Citation and experiment controls
-
-A formal paper should cite the original Financial PhraseBank publication and the FinBERT model card. The experiment record should preserve dataset hashes, model versions, random seeds, download dates, hardware, and API model snapshots. The formal dataset SHA-256 is `979019ddb1882c0a5e6b7da4cf06603fd3dbcf413142f8dfb38c16966b462c2d`.
