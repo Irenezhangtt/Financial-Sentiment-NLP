@@ -1,0 +1,28 @@
+{
+  "dataset": "KrossKinetic/SP500-Financial-News-Articles-Time-Series",
+  "dataset_split": "train",
+  "sentiment_model": "finbert",
+  "market_ticker": "SPY",
+  "event_alignment": "first trading day strictly after publication date",
+  "estimation_window": [
+    -120,
+    -21
+  ],
+  "event_windows": [
+    [
+      0,
+      0
+    ],
+    [
+      0,
+      1
+    ],
+    [
+      0,
+      5
+    ]
+  ],
+  "classified_articles": 4589,
+  "analyzed_events": 4050,
+  "analyzed_tickers": 448
+}

@@ -98,7 +98,7 @@ The final hidden representation passes through dropout and a three-class softmax
 
 Detailed metrics, confusion matrices, and methodology are available in the [project report](docs/financial_nlp_benchmark_project_report.docx) and [formal experiment record](artifacts/formal/EXPERIMENT.md).
 
-## 5. From sentiment to financial validity
+## 5. CAR study: from sentiment to financial validity
 
 High classification accuracy does not automatically imply that a signal predicts stock returns. The CAR module provides the next stage of the research pipeline:
 
@@ -121,7 +121,39 @@ CAR[a,b] = sum of abnormal returns from day a through day b
 
 **Worked example:** if expected return is 0.8% and observed return is 1.5%, abnormal return is `1.5% - 0.8% = 0.7%`. If three event-window abnormal returns are 0.7%, -0.2%, and 0.4%, the three-day CAR is 0.9%.
 
-Financial PhraseBank contains no tickers or timestamps. Therefore, the CAR code is implemented and tested, but this project does not present synthetic CAR values as formal economic evidence. A full study requires a real firm-level news panel and market-return data.
+### Empirical study design
+
+Financial PhraseBank contains no tickers or timestamps, so the economic-validity study uses the MIT-licensed [`KrossKinetic/SP500-Financial-News-Articles-Time-Series`](https://huggingface.co/datasets/KrossKinetic/SP500-Financial-News-Articles-Time-Series) dataset. It provides ticker-linked headlines and publication dates from 2006–2024.
+
+1. FinBERT classifies 4,589 real financial headlines.
+2. Headlines are aggregated to one sentiment score per ticker and publication date.
+3. Each event is aligned to the **first trading day strictly after publication** because the source does not provide precise publication times. This conservative rule reduces look-ahead bias.
+4. Auto-adjusted stock prices and SPY prices are used to calculate daily returns.
+5. For each event, the market model is fitted over trading days `[-120, -21]` with at least 60 valid observations.
+6. CAR is calculated for `[0,0]`, `[0,1]`, and `[0,5]`. The sentiment coefficient is estimated with ticker-clustered standard errors.
+
+After price-history and estimation-window requirements, the final sample contains **4,050 events across 448 stocks**: 812 negative, 2,496 neutral, and 742 positive.
+
+### CAR results
+
+| Window | Negative mean CAR | Neutral mean CAR | Positive mean CAR | Sentiment coefficient | Clustered p-value |
+|---|---:|---:|---:|---:|---:|
+| `[0,0]` | -0.093% | +0.028% | +0.226% | +0.165% | 0.011 |
+| `[0,1]` | -0.164% | +0.003% | +0.297% | +0.235% | 0.002 |
+| `[0,5]` | +0.008% | -0.019% | -0.057% | -0.064% | 0.603 |
+
+![CAAR paths by sentiment](artifacts/formal/car_caar_by_sentiment.png)
+
+### Interpretation
+
+- Positive news is followed by statistically significant positive abnormal returns on day 0 and over days `[0,1]`.
+- The regression coefficient measures the average CAR change for a one-unit increase in sentiment (`negative = -1`, `neutral = 0`, `positive = 1`). The positive coefficients for `[0,0]` and `[0,1]` remain significant when standard errors are clustered by ticker.
+- The relationship disappears over `[0,5]`. The evidence is consistent with a short-lived market reaction, not persistent one-week return predictability.
+- After winsorizing each CAR outcome at the 1st and 99th percentiles, the `[0,1]` coefficient remains significant (`β = +0.150%`, `p = 0.015`), while `[0,0]` becomes marginal (`p = 0.064`) and `[0,5]` remains insignificant. The two-day result is therefore the most robust finding.
+- The CAAR figure shows movement before event day 0, especially for positive and negative groups. This pre-trend is a warning that news can follow price-moving developments and that date-only alignment cannot fully identify causal timing.
+- This is an exploratory class-project result rather than a trading claim. Publication times are unavailable, some articles discuss multiple firms, events can overlap, and the dataset is a small non-random sample of roughly ten articles per company.
+
+Aggregate result files are stored in `artifacts/formal/`. Large row-level news and return files remain excluded from Git and can be regenerated with the command below.
 
 ## 6. Run the project
 
@@ -216,6 +248,21 @@ fin-nlp car --returns data/processed/event_returns.csv
 
 The default market-model estimation window is `[-120, -21]`, and the default event window is `[-5, 5]`. Both are configurable in YAML.
 
+### Run the complete empirical CAR study
+
+```bash
+fin-nlp car-study --output artifacts/car_study
+```
+
+This command downloads the public ticker-linked news dataset, classifies headlines with FinBERT, downloads stock and SPY prices, constructs event-time returns, estimates CAR, runs grouped tests and ticker-clustered regressions, and creates the CAAR chart. The first run saves local classification and price caches. Reuse them with:
+
+```bash
+fin-nlp car-study \
+  --output artifacts/car_study \
+  --use-cached-classifications \
+  --use-cached-prices
+```
+
 ## 7. Tests
 
 ```bash
@@ -243,5 +290,5 @@ tests/                      Unit tests
 
 Current limitations include the small sentence-level dataset, majority-neutral class distribution, one fixed test split, limited RNN hyperparameter search, and Claude API cost and nondeterminism.
 
-The most valuable next extension is a real news panel containing ticker, UTC timestamp, source, and article text. That dataset would support entity linking, trading-day alignment, sentiment–CAR regressions, firm-clustered standard errors, and robustness checks across event windows.
+The most valuable next extension is a higher-coverage news panel with exact UTC timestamps and stronger entity-level relevance labels. That would allow same-day versus after-hours alignment, removal of overlapping events, richer controls, and more reliable robustness checks across time periods and event windows.
 
