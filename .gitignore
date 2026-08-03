@@ -16,3 +16,4 @@ artifacts/*
 !artifacts/formal/
 artifacts/formal/*_predictions.csv
 artifacts/formal/*.png
+!artifacts/formal/car_caar_by_sentiment.png

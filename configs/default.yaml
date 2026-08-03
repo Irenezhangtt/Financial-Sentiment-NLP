@@ -25,3 +25,12 @@ car:
   estimation_window: [-120, -21]
   event_window: [-5, 5]
   min_estimation_observations: 60
+car_study:
+  market_ticker: SPY
+  relative_range: [-130, 10]
+  event_windows:
+    - [0, 0]
+    - [0, 1]
+    - [0, 5]
+  sentiment_threshold: 0.2
+  align_next_trading_day: true
